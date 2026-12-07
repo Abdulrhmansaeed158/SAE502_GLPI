@@ -1,0 +1,19 @@
+infra_node_image: glpi-node
+infra_containers:
+  - name: ct-web
+    ip: "{{ hostvars['ct-web'].ansible_host }}"
+    ports:
+      - "{{ published_http_port }}:80"
+      - "{{ published_https_port }}:443"
+    volumes:
+      - glpi_files:/var/www/html/glpi/files
+  - name: ct-db
+    ip: "{{ hostvars['ct-db'].ansible_host }}"
+    ports: []
+    volumes:
+      - glpi_db_data:/var/lib/mysql
+  - name: ct-backup
+    ip: "{{ hostvars['ct-backup'].ansible_host }}"
+    ports: []
+    volumes:
+      - glpi_backups:/backups

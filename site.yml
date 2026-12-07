@@ -1,0 +1,6 @@
+---
+- name: Infrastructure Docker (réseau, image, conteneurs)
+  hosts: manager
+  gather_facts: false
+  roles:
+    - infra
