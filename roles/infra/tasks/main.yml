@@ -11,6 +11,7 @@
     name: "{{ infra_node_image }}"
     tag: latest
     source: build
+    force_source: true
     build:
       path: /work/docker
       dockerfile: Dockerfile.node
@@ -28,6 +29,7 @@
     restart_policy: unless-stopped
     env:
       SSH_PUBKEY: "{{ infra_ssh_pubkey }}"
+      SERVICES: "{{ item.services }}"
     networks:
       - name: "{{ docker_network_name }}"
         ipv4_address: "{{ item.ip }}"

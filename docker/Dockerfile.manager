@@ -4,7 +4,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 RUN python3 -m venv /opt/ansible && /opt/ansible/bin/pip install --no-cache-dir ansible docker
 ENV PATH="/opt/ansible/bin:$PATH"
-RUN ansible-galaxy collection install community.docker community.general ansible.posix
+RUN ansible-galaxy collection install community.docker community.general ansible.posix community.mysql
 COPY entrypoint-manager.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 ENTRYPOINT ["/entrypoint.sh"]

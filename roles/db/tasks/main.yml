@@ -1,0 +1,40 @@
+---
+- name: Paquets MariaDB et connecteur Python
+  ansible.builtin.apt:
+    name:
+      - mariadb-server
+      - python3-pymysql
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Écoute sur le réseau interne
+  ansible.builtin.copy:
+    dest: /etc/mysql/mariadb.conf.d/99-glpi.cnf
+    content: |
+      [mysqld]
+      bind-address = 0.0.0.0
+    mode: "0644"
+  notify: Redémarrer MariaDB
+
+- name: Démarrage de MariaDB
+  ansible.builtin.service:
+    name: mariadb
+    state: started
+    use: service
+
+- name: Base de données GLPI
+  community.mysql.mysql_db:
+    name: "{{ glpi_db_name }}"
+    state: present
+    login_unix_socket: /run/mysqld/mysqld.sock
+
+- name: Utilisateur GLPI (accès depuis le réseau Docker)
+  community.mysql.mysql_user:
+    name: "{{ glpi_db_user }}"
+    host: "192.168.70.%"
+    password: "{{ vault_db_password }}"
+    priv: "{{ glpi_db_name }}.*:ALL"
+    state: present
+    login_unix_socket: /run/mysqld/mysqld.sock
+  no_log: true

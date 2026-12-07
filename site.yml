@@ -4,3 +4,8 @@
   gather_facts: false
   roles:
     - infra
+
+- name: Base de données MariaDB
+  hosts: db
+  roles:
+    - db
