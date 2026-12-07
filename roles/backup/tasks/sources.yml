@@ -1,0 +1,37 @@
+---
+- name: Paquets cron, rsync et client SSH
+  ansible.builtin.apt:
+    name:
+      - cron
+      - rsync
+      - openssh-client
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Clé SSH dédiée aux sauvegardes
+  ansible.builtin.command: ssh-keygen -t ed25519 -N "" -f /root/.ssh/id_backup
+  args:
+    creates: /root/.ssh/id_backup
+
+- name: Lecture de la clé publique
+  ansible.builtin.slurp:
+    src: /root/.ssh/id_backup.pub
+  register: backup_pubkey_raw
+
+- name: Mémorisation de la clé publique
+  ansible.builtin.set_fact:
+    backup_pubkey: "{{ backup_pubkey_raw.content | b64decode | trim }}"
+
+- name: Script de sauvegarde
+  ansible.builtin.template:
+    src: "backup-{{ 'db' if 'db' in group_names else 'web' }}.sh.j2"
+    dest: /usr/local/bin/glpi-backup.sh
+    mode: "0750"
+
+- name: Sauvegarde automatique (cron)
+  ansible.builtin.cron:
+    name: "sauvegarde GLPI"
+    hour: "2"
+    minute: "{{ '0' if 'db' in group_names else '5' }}"
+    job: /usr/local/bin/glpi-backup.sh >> /var/log/glpi-backup.log 2>&1

@@ -1,4 +1,3 @@
-glpi_web_root: /var/www/html/glpi
 glpi_apache_port: 8080
 # port vu depuis ton navigateur (redirection VirtualBox 8443 -> 443)
 glpi_external_https_port: 8443

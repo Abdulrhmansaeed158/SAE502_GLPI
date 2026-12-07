@@ -1,0 +1,23 @@
+---
+- name: Sauvegarde de la base
+  hosts: db
+  gather_facts: false
+  tasks:
+    - ansible.builtin.command: /usr/local/bin/glpi-backup.sh
+
+- name: Sauvegarde des fichiers (pièces jointes, config)
+  hosts: web
+  gather_facts: false
+  tasks:
+    - ansible.builtin.command: /usr/local/bin/glpi-backup.sh
+
+- name: Chiffrement et rotation
+  hosts: backup
+  gather_facts: false
+  tasks:
+    - ansible.builtin.command: /usr/local/bin/glpi-seal.sh
+    - ansible.builtin.command: ls -lh {{ backup_dir }}/archive
+      register: archives
+      changed_when: false
+    - ansible.builtin.debug:
+        var: archives.stdout_lines

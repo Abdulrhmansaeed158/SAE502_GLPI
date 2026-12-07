@@ -1,0 +1,6 @@
+#!/bin/bash
+set -euo pipefail
+OUT=/tmp/glpi-files-$(date +%Y%m%d-%H%M%S).tar.gz
+tar -czf "$OUT" -C {{ glpi_web_root }} files config
+rsync -a -e "ssh -i /root/.ssh/id_backup -o StrictHostKeyChecking=accept-new" "$OUT" root@{{ hostvars['ct-backup'].ansible_host }}:{{ backup_dir }}/incoming/
+rm -f "$OUT"

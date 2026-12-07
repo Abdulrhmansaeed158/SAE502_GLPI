@@ -14,3 +14,8 @@
   hosts: web
   roles:
     - glpi
+
+- name: Sauvegardes automatiques (cron, rsync SSH, chiffrement GPG)
+  hosts: db:web:backup
+  roles:
+    - backup

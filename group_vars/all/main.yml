@@ -20,3 +20,5 @@ published_https_port: 443
 
 # Sauvegarde
 backup_retention_days: 7
+glpi_web_root: /var/www/html/glpi
+backup_dir: /backups

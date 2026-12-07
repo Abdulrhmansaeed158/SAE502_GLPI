@@ -1,0 +1,10 @@
+#!/bin/bash
+set -euo pipefail
+cd {{ backup_dir }}
+shopt -s nullglob
+for f in incoming/*; do
+  gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 \
+      --passphrase-file /root/.backup_passphrase -o "archive/$(basename "$f").gpg" "$f"
+  rm -f "$f"
+done
+find archive -type f -mtime +{{ backup_retention_days }} -delete

@@ -1,0 +1,46 @@
+---
+- name: Paquets cron, rsync et gnupg
+  ansible.builtin.apt:
+    name:
+      - cron
+      - rsync
+      - gnupg
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Dossiers de sauvegarde
+  ansible.builtin.file:
+    path: "{{ backup_dir }}/{{ item }}"
+    state: directory
+    mode: "0700"
+  loop:
+    - incoming
+    - archive
+
+- name: Autorisation des clés de CT-db et CT-web
+  ansible.posix.authorized_key:
+    user: root
+    key: "{{ hostvars[item].backup_pubkey }}"
+    state: present
+  loop: "{{ groups['db'] + groups['web'] }}"
+
+- name: Passphrase GPG (depuis le Vault)
+  ansible.builtin.copy:
+    content: "{{ vault_backup_passphrase }}"
+    dest: /root/.backup_passphrase
+    mode: "0600"
+  no_log: true
+
+- name: Script de chiffrement et de purge
+  ansible.builtin.template:
+    src: glpi-seal.sh.j2
+    dest: /usr/local/bin/glpi-seal.sh
+    mode: "0750"
+
+- name: Chiffrement automatique (cron)
+  ansible.builtin.cron:
+    name: "chiffrement des sauvegardes GLPI"
+    hour: "2"
+    minute: "15"
+    job: /usr/local/bin/glpi-seal.sh >> /var/log/glpi-backup.log 2>&1

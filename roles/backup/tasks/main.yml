@@ -1,0 +1,13 @@
+---
+- ansible.builtin.import_tasks: sources.yml
+  when: "'db' in group_names or 'web' in group_names"
+  tags: [backup]
+- ansible.builtin.import_tasks: server.yml
+  when: "'backup' in group_names"
+  tags: [backup]
+- name: Service cron démarré
+  ansible.builtin.service:
+    name: cron
+    state: started
+    use: service
+  tags: [backup]
