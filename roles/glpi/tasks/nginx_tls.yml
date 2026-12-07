@@ -1,0 +1,40 @@
+---
+- name: Paquets Nginx et OpenSSL
+  ansible.builtin.apt:
+    name:
+      - nginx
+      - openssl
+    state: present
+
+- name: Certificat HTTPS auto-signé
+  ansible.builtin.command:
+    argv:
+      - openssl
+      - req
+      - -x509
+      - -nodes
+      - -newkey
+      - rsa:2048
+      - -days
+      - "365"
+      - -keyout
+      - /etc/ssl/private/glpi.key
+      - -out
+      - /etc/ssl/certs/glpi.crt
+      - -subj
+      - /CN=glpi.local
+    creates: /etc/ssl/certs/glpi.crt
+  notify: Redémarrer Nginx
+
+- name: Site Nginx par défaut supprimé
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Redémarrer Nginx
+
+- name: Configuration Nginx (HTTPS et reverse proxy vers Apache)
+  ansible.builtin.template:
+    src: nginx-glpi.conf.j2
+    dest: /etc/nginx/conf.d/glpi.conf
+    mode: "0644"
+  notify: Redémarrer Nginx

@@ -1,0 +1,12 @@
+---
+- name: Redémarrer Apache
+  ansible.builtin.service:
+    name: apache2
+    state: restarted
+    use: service
+
+- name: Redémarrer Nginx
+  ansible.builtin.service:
+    name: nginx
+    state: restarted
+    use: service

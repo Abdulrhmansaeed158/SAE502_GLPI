@@ -1,0 +1,6 @@
+glpi_web_root: /var/www/html/glpi
+glpi_apache_port: 8080
+# port vu depuis ton navigateur (redirection VirtualBox 8443 -> 443)
+glpi_external_https_port: 8443
+glpi_db_host: "{{ hostvars['ct-db'].ansible_host }}"
+glpi_download_url: "https://github.com/glpi-project/glpi/releases/download/{{ glpi_version }}/glpi-{{ glpi_version }}.tgz"

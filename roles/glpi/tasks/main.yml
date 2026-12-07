@@ -1,0 +1,7 @@
+---
+- ansible.builtin.import_tasks: apache_php.yml
+  tags: [apache]
+- ansible.builtin.import_tasks: nginx_tls.yml
+  tags: [nginx]
+- ansible.builtin.import_tasks: glpi_app.yml
+  tags: [glpi]

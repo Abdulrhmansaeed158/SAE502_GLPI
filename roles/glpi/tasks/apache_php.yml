@@ -1,0 +1,67 @@
+---
+- name: Paquets Apache et PHP
+  ansible.builtin.apt:
+    name:
+      - apache2
+      - "php{{ php_version }}"
+      - "libapache2-mod-php{{ php_version }}"
+      - "php{{ php_version }}-cli"
+      - "php{{ php_version }}-mysql"
+      - "php{{ php_version }}-gd"
+      - "php{{ php_version }}-curl"
+      - "php{{ php_version }}-mbstring"
+      - "php{{ php_version }}-xml"
+      - "php{{ php_version }}-intl"
+      - "php{{ php_version }}-bcmath"
+      - "php{{ php_version }}-zip"
+      - "php{{ php_version }}-bz2"
+      - "php{{ php_version }}-ldap"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Apache écoute uniquement en local
+  ansible.builtin.lineinfile:
+    path: /etc/apache2/ports.conf
+    regexp: '^Listen '
+    line: "Listen 127.0.0.1:{{ glpi_apache_port }}"
+  notify: Redémarrer Apache
+
+- name: Réglages PHP pour GLPI
+  ansible.builtin.copy:
+    dest: "/etc/php/{{ php_version }}/apache2/conf.d/99-glpi.ini"
+    content: |
+      upload_max_filesize = 50M
+      post_max_size = 50M
+      memory_limit = 256M
+      session.cookie_httponly = On
+    mode: "0644"
+  notify: Redémarrer Apache
+
+- name: Virtual host Apache de GLPI
+  ansible.builtin.template:
+    src: glpi-vhost.conf.j2
+    dest: /etc/apache2/sites-available/glpi.conf
+    mode: "0644"
+  notify: Redémarrer Apache
+
+- name: Activation du module rewrite
+  ansible.builtin.command: a2enmod rewrite
+  args:
+    creates: /etc/apache2/mods-enabled/rewrite.load
+  notify: Redémarrer Apache
+
+- name: Désactivation du site Apache par défaut
+  ansible.builtin.command: a2dissite 000-default
+  args:
+    removes: /etc/apache2/sites-enabled/000-default.conf
+  notify: Redémarrer Apache
+
+- name: Activation du site GLPI
+  ansible.builtin.command: a2ensite glpi
+  args:
+    creates: /etc/apache2/sites-enabled/glpi.conf
+  notify: Redémarrer Apache
+
+- name: Application immédiate de la config Apache (libère le port 80 pour Nginx)
+  ansible.builtin.meta: flush_handlers

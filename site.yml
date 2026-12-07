@@ -9,3 +9,8 @@
   hosts: db
   roles:
     - db
+
+- name: Serveur web GLPI (Apache, PHP, Nginx HTTPS)
+  hosts: web
+  roles:
+    - glpi

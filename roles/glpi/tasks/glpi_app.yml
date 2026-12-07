@@ -1,0 +1,42 @@
+---
+- name: Attente de la base de données (dépendance de GLPI)
+  ansible.builtin.wait_for:
+    host: "{{ glpi_db_host }}"
+    port: 3306
+    timeout: 60
+
+- name: Téléchargement de GLPI
+  ansible.builtin.get_url:
+    url: "{{ glpi_download_url }}"
+    dest: "/tmp/glpi-{{ glpi_version }}.tgz"
+    mode: "0644"
+
+- name: Extraction de GLPI
+  ansible.builtin.unarchive:
+    src: "/tmp/glpi-{{ glpi_version }}.tgz"
+    dest: /var/www/html
+    remote_src: true
+    creates: "{{ glpi_web_root }}/bin/console"
+
+- name: Installation automatique de GLPI en ligne de commande
+  ansible.builtin.command:
+    argv:
+      - php
+      - bin/console
+      - db:install
+      - "--db-host={{ glpi_db_host }}"
+      - "--db-name={{ glpi_db_name }}"
+      - "--db-user={{ glpi_db_user }}"
+      - "--db-password={{ vault_db_password }}"
+      - "--default-language=fr_FR"
+      - "--no-interaction"
+    chdir: "{{ glpi_web_root }}"
+    creates: "{{ glpi_web_root }}/config/config_db.php"
+  no_log: true
+
+- name: Droits www-data sur GLPI
+  ansible.builtin.file:
+    path: "{{ glpi_web_root }}"
+    owner: www-data
+    group: www-data
+    recurse: true
