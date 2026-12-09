@@ -1,0 +1,44 @@
+---
+- name: Tests de disponibilité de la plateforme
+  hosts: manager
+  gather_facts: false
+  tasks:
+    - name: GLPI répond en HTTPS (200)
+      ansible.builtin.uri:
+        url: "https://{{ hostvars['ct-web'].ansible_host }}/"
+        validate_certs: false
+        status_code: 200
+
+    - name: HTTP redirige vers HTTPS (301)
+      ansible.builtin.uri:
+        url: "http://{{ hostvars['ct-web'].ansible_host }}/"
+        follow_redirects: none
+        status_code: 301
+
+    - name: MariaDB joignable sur le réseau interne (3306)
+      ansible.builtin.wait_for:
+        host: "{{ hostvars['ct-db'].ansible_host }}"
+        port: 3306
+        timeout: 5
+
+    - name: Apache inaccessible depuis le réseau (écoute locale uniquement)
+      ansible.builtin.wait_for:
+        host: "{{ hostvars['ct-web'].ansible_host }}"
+        port: "{{ glpi_apache_port | default(8080) }}"
+        state: stopped
+        timeout: 5
+
+- name: Test de la présence des sauvegardes chiffrées
+  hosts: backup
+  gather_facts: false
+  tasks:
+    - name: Comptage des archives chiffrées
+      ansible.builtin.shell: ls -1 {{ backup_dir }}/archive/*.gpg | wc -l
+      register: nb_archives
+      changed_when: false
+
+    - name: Au moins une sauvegarde de la base et une des fichiers
+      ansible.builtin.assert:
+        that: nb_archives.stdout | int >= 2
+        fail_msg: "Aucune sauvegarde chiffrée trouvée"
+        success_msg: "{{ nb_archives.stdout }} archives chiffrées présentes"
