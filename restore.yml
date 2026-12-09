@@ -1,0 +1,108 @@
+---
+- name: Préparation de la restauration (déchiffrement de la dernière sauvegarde)
+  hosts: backup
+  gather_facts: false
+  tasks:
+    - name: Dossier temporaire de restauration
+      ansible.builtin.file:
+        path: "{{ backup_dir }}/restore"
+        state: directory
+        mode: "0700"
+
+    - name: Recherche de la dernière archive de la base
+      ansible.builtin.shell: ls -1 {{ backup_dir }}/archive/glpi-db-*.gpg | sort | tail -n 1
+      register: latest_db
+      changed_when: false
+
+    - name: Recherche de la dernière archive des fichiers
+      ansible.builtin.shell: ls -1 {{ backup_dir }}/archive/glpi-files-*.gpg | sort | tail -n 1
+      register: latest_files
+      changed_when: false
+
+    - name: Déchiffrement des deux archives
+      ansible.builtin.shell: >
+        gpg --batch --yes --pinentry-mode loopback
+        --passphrase-file /root/.backup_passphrase
+        -o {{ backup_dir }}/restore/{{ item.out }} -d {{ item.src }}
+      loop:
+        - { src: "{{ latest_db.stdout }}", out: db.sql.gz }
+        - { src: "{{ latest_files.stdout }}", out: files.tar.gz }
+      loop_control:
+        label: "{{ item.out }}"
+
+    - name: Récupération des archives déchiffrées sur CT-manager
+      ansible.builtin.fetch:
+        src: "{{ backup_dir }}/restore/{{ item }}"
+        dest: "/tmp/restore/{{ item }}"
+        flat: true
+      loop:
+        - db.sql.gz
+        - files.tar.gz
+
+    - name: Suppression des copies en clair sur CT-backup
+      ansible.builtin.file:
+        path: "{{ backup_dir }}/restore"
+        state: absent
+
+- name: Restauration de la base de données
+  hosts: db
+  gather_facts: false
+  tasks:
+    - name: Envoi du dump sur CT-db
+      ansible.builtin.copy:
+        src: /tmp/restore/db.sql.gz
+        dest: /tmp/db.sql.gz
+        mode: "0600"
+
+    - name: Réinjection du dump dans MariaDB
+      ansible.builtin.shell: set -o pipefail && gunzip -c /tmp/db.sql.gz | mariadb {{ glpi_db_name }}
+      args:
+        executable: /bin/bash
+
+    - name: Suppression du dump temporaire
+      ansible.builtin.file:
+        path: /tmp/db.sql.gz
+        state: absent
+
+- name: Restauration des fichiers GLPI (pièces jointes, configuration)
+  hosts: web
+  gather_facts: false
+  tasks:
+    - name: Envoi de l'archive des fichiers sur CT-web
+      ansible.builtin.copy:
+        src: /tmp/restore/files.tar.gz
+        dest: /tmp/files.tar.gz
+        mode: "0600"
+
+    - name: Extraction par-dessus l'installation GLPI
+      ansible.builtin.unarchive:
+        src: /tmp/files.tar.gz
+        dest: "{{ glpi_web_root }}"
+        remote_src: true
+
+    - name: Droits www-data sur GLPI
+      ansible.builtin.file:
+        path: "{{ glpi_web_root }}"
+        owner: www-data
+        group: www-data
+        recurse: true
+
+    - name: Suppression de l'archive temporaire
+      ansible.builtin.file:
+        path: /tmp/files.tar.gz
+        state: absent
+
+- name: Vérification de la disponibilité de GLPI et nettoyage
+  hosts: manager
+  gather_facts: false
+  tasks:
+    - name: GLPI répond en HTTPS
+      ansible.builtin.uri:
+        url: "https://{{ hostvars['ct-web'].ansible_host }}/"
+        validate_certs: false
+        status_code: 200
+
+    - name: Nettoyage des archives en clair sur CT-manager
+      ansible.builtin.file:
+        path: /tmp/restore
+        state: absent
