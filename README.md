@@ -43,7 +43,7 @@ echo "mot-de-passe-du-vault" > .vault_pass && chmod 600 .vault_pass
 docker exec -it ct-manager bash -c "cd /work && ansible-playbook site.yml"
 ```
 
-Accès : https://127.0.0.1:8443 (compte par défaut `glpi` / `glpi`, à changer).
+Accès : https://127.0.0.1:8443 (compte par défaut `glpi` / `glpi`).
 
 Le fichier chiffré `group_vars/all/vault.yml` contient `vault_db_password` et `vault_backup_passphrase`. Il se crée puis se chiffre ainsi :
 ```bash
